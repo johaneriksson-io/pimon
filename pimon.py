@@ -201,14 +201,12 @@ async def main():
         changed = False
         scan_hits = {}  # address -> latest info in this scan window
 
-        def detection_callback(
-            device, advertisement_data, _hits=scan_hits
-        ):
+        def detection_callback(device, advertisement_data):
             addr = device.address
             name = device.name or advertisement_data.local_name or "Unknown"
             rssi = advertisement_data.rssi
 
-            _hits[addr] = {
+            scan_hits[addr] = {  # noqa: B023
                 "addr": addr,
                 "name": name,
                 "rssi": rssi,
