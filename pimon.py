@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 import time
+
 from bleak import BleakScanner
 
 STATE_FILE = "/home/monitor/._seen_devices.json"
@@ -11,12 +12,42 @@ PAUSE_SECONDS = 4
 
 # Small helper map for common company IDs (Bluetooth SIG company identifiers)
 COMPANY_NAMES = {
-    0x004C: "Apple",
+    0x0001: "Nokia",
+    0x0002: "Intel",
     0x0006: "Microsoft",
-    0x0075: "Samsung",
+    0x000A: "Qualcomm",
+    0x000D: "Texas Instruments",
     0x000F: "Broadcom",
-    0x0131: "Google",
+    0x0013: "Atmel",
+    0x001D: "Qualcomm Technologies",
+    0x002C: "Bose",
+    0x0038: "Plantronics",
+    0x004C: "Apple",
     0x0059: "Nordic Semiconductor",
+    0x006B: "Topcon Positioning",
+    0x0075: "Samsung",
+    0x0078: "Nike",
+    0x0087: "Garmin",
+    0x008A: "Polar Electro",
+    0x009E: "Bose",
+    0x00E0: "Google",
+    0x00FF: "Dyson",
+    0x0106: "Beats Electronics",
+    0x010F: "Xiaomi",
+    0x0131: "Google",
+    0x015D: "Tile",
+    0x0157: "Huawei",
+    0x01A7: "Peloton",
+    0x01C6: "Shenzhen Goodix",
+    0x0220: "Sonos",
+    0x022B: "Meta Platforms",
+    0x0269: "Ring",
+    0x02FF: "Jabra (GN Audio)",
+    0x038F: "Hyundai",
+    0x0552: "Nothing Technology",
+    0x0583: "Oura Health",
+    0x05A7: "Espressif",
+    0x0822: "Anker Innovations",
 }
 
 # Partial/heuristic Apple tags seen in the wild (Continuity ecosystem)
@@ -30,7 +61,7 @@ APPLE_TAG_NAMES = {
 def load_seen():
     if not os.path.exists(STATE_FILE):
         return {}
-    with open(STATE_FILE, "r", encoding="utf-8") as f:
+    with open(STATE_FILE, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -170,12 +201,14 @@ async def main():
         changed = False
         scan_hits = {}  # address -> latest info in this scan window
 
-        def detection_callback(device, advertisement_data):
+        def detection_callback(
+            device, advertisement_data, _hits=scan_hits
+        ):
             addr = device.address
             name = device.name or advertisement_data.local_name or "Unknown"
             rssi = advertisement_data.rssi
 
-            scan_hits[addr] = {
+            _hits[addr] = {
                 "addr": addr,
                 "name": name,
                 "rssi": rssi,
@@ -218,7 +251,8 @@ async def main():
                     ):
                         seen[addr]["strongest_rssi"] = info["rssi"]
 
-                    if seen[addr].get("name") in (None, "", "Unknown") and info["name"] != "Unknown":
+                    name_unknown = seen[addr].get("name") in (None, "", "Unknown")
+                    if name_unknown and info["name"] != "Unknown":
                         seen[addr]["name"] = info["name"]
                         changed = True
 
